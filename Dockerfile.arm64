@@ -115,7 +115,14 @@ RUN pip3 install --break-system-packages --no-cache-dir \
 # `http://ports.ubuntu.com/ubuntu-ports/` and would otherwise hang). Also
 # bundles `less` (interactive log paging) into the same apt hop as `zstd` so
 # we don't need a second network round-trip.
-RUN find /etc/apt -type f \( -name '*.sources' -o -name '*.list' \) -exec sed -i \
+#
+# Ollama is downloaded unversioned, so re-running this layer always fetches the
+# latest release. Bump OLLAMA_CACHEBUST (e.g. `--build-arg OLLAMA_CACHEBUST=$(date +%s)`)
+# to invalidate only this layer and pull a newer Ollama, keeping the heavy
+# cmake/pip layers above cached.
+ARG OLLAMA_CACHEBUST=0
+RUN echo "ollama cachebust: ${OLLAMA_CACHEBUST}" \
+ && find /etc/apt -type f \( -name '*.sources' -o -name '*.list' \) -exec sed -i \
         -e 's|http://ports.ubuntu.com|https://ports.ubuntu.com|g' \
         -e 's|http://archive.ubuntu.com|https://archive.ubuntu.com|g' \
         -e 's|http://security.ubuntu.com|https://security.ubuntu.com|g' \
