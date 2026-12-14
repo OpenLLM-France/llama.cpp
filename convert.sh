@@ -35,7 +35,7 @@ Auto-detected defaults for the Ollama directives (both overridable):
 
               regular Nemotron            NemotronH*
   non-thinking  (none)                    RENDERER=qwen3-vl-instruct
-                                          PARSER=passthrough
+                                          PARSER=qwen3-vl-instruct
   thinking      RENDERER=qwen3-vl-thinking (defensive: Ollama's Jinja engine may
                 PARSER=qwen3-vl-thinking    choke on {%- generation %} blocks)
 
@@ -165,7 +165,7 @@ fi
 # caller hasn't overridden them via --renderer/--parser):
 #
 #              regular Nemotron       NemotronH*
-# non-thinking (none)                  qwen3-vl-instruct / passthrough
+# non-thinking (none)                  qwen3-vl-instruct / qwen3-vl-instruct
 # thinking     qwen3-vl-thinking       qwen3-vl-thinking / qwen3-vl-thinking
 #              / qwen3-vl-thinking     (both same)
 #
@@ -179,8 +179,15 @@ case "$HF_ARCH" in
             [ $OLLAMA_RENDERER_SET -eq 0 ] && OLLAMA_RENDERER="qwen3-vl-thinking"
             [ $OLLAMA_PARSER_SET   -eq 0 ] && OLLAMA_PARSER="qwen3-vl-thinking"
         else
+            # Non-thinking: use the qwen3-vl-instruct parser, NOT passthrough.
+            # Both suppress Ollama's nemotron-3-nano thinking mode, but
+            # passthrough declares no tool support, so Ollama drops the "tools"
+            # capability and POST /api/chat with a tools array returns HTTP 400
+            # ("does not support tools"). The instruct parser keeps tool-calling
+            # (parses <tool_call> tags into structured tool_calls) with no
+            # thinking regression. Verified on ollama 0.40.22.
             [ $OLLAMA_RENDERER_SET -eq 0 ] && OLLAMA_RENDERER="qwen3-vl-instruct"
-            [ $OLLAMA_PARSER_SET   -eq 0 ] && OLLAMA_PARSER="passthrough"
+            [ $OLLAMA_PARSER_SET   -eq 0 ] && OLLAMA_PARSER="qwen3-vl-instruct"
         fi
         ;;
     NemotronForCausalLM|Nemotron*)
